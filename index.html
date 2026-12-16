@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ricettario</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ricettario">
+<meta name="theme-color" content="#edf1ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101512" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-180.png">
+<link rel="icon" href="icona-192.png">
+<style>
+:root{color-scheme:light dark;--bg:#edf1ee;--card:#fff;--ink:#16201b;--soft:#56635c;--line:#d3dbd6;--verde:#23583a;--su:#fff;--tinta:#dfeae3;--rosso:#b3291a;--rtinta:#fbe6e2}
+@media(prefers-color-scheme:dark){:root{--bg:#101512;--card:#1a211d;--ink:#edf2ee;--soft:#a0aea6;--line:#313b35;--verde:#8fd0a8;--su:#0d1f15;--tinta:#22332a;--rosso:#ff9683;--rtinta:#3b211d}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif}
+#app{max-width:680px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 40px)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:12px;padding:0 16px;background:var(--tinta);color:var(--verde);font-weight:600;cursor:pointer;touch-action:manipulation}
+button.pieno{background:var(--verde);color:var(--su)}
+button.nudo{background:none;padding:0 8px}
+button.rosso{background:var(--rtinta);color:var(--rosso)}
+:focus-visible{outline:3px solid var(--verde);outline-offset:2px}
+input,select,textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;min-width:0}
+textarea{min-height:170px;resize:vertical}
+h1{font-size:32px;line-height:1.15;letter-spacing:-.02em;margin:8px 0 14px;overflow-wrap:anywhere}
+h2{font-size:20px;margin:28px 0 10px}
+p{margin:0 0 12px}
+.soft{color:var(--soft);font-size:15px}
+.barra{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -8px}
+.riga{display:flex;gap:8px;align-items:center}
+.wrap{flex-wrap:wrap}
+.filtri{display:flex;gap:8px;overflow-x:auto;margin:12px -16px;padding:4px 16px}
+.filtri button{flex:none;background:none;border:1px solid var(--line);color:var(--ink);font-weight:500}
+.filtri button[aria-pressed=true]{background:var(--verde);border-color:var(--verde);color:var(--su)}
+.lista{background:var(--card);border-radius:16px;overflow:hidden}
+.voce{display:flex;width:100%;text-align:left;background:none;color:var(--ink);border-radius:0;padding:14px 16px;justify-content:space-between;align-items:center;gap:12px;font-weight:400}
+.voce+.voce{border-top:1px solid var(--line)}
+.voce b{display:block;font-weight:600;overflow-wrap:anywhere}
+.voce:focus-visible{outline-offset:-3px}
+.q{font-weight:700;font-size:21px;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.q small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+.mod .q{color:var(--rosso)}
+.sel{background:var(--tinta)}
+.dosi{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px}
+.perc{font-size:52px;line-height:1;font-weight:750;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.mod .perc{color:var(--rosso)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--bg);border-radius:12px;padding:4px;margin:14px 0}
+.seg button{background:none;color:var(--ink);font-size:15px;font-weight:500;padding:0 4px;border-radius:9px}
+.seg button[aria-pressed=true]{background:var(--verde);color:var(--su)}
+.griglia{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.griglia button{padding:0}
+label{display:block;font-size:15px;color:var(--soft);margin:14px 0 5px}
+.proc{white-space:pre-wrap;overflow-wrap:anywhere}
+.ing{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;padding:12px;background:var(--card);border-radius:14px;margin-bottom:8px}
+.ing .due{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;grid-column:1/-1}
+.ing input,.ing select{background:var(--bg)}
+.err{color:var(--rosso);font-size:15px;margin:8px 0}
+.vuoto{padding:40px 16px;text-align:center}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);max-width:500px;margin:auto;background:var(--ink);color:var(--bg);padding:13px 16px;border-radius:12px;text-align:center}
+.foto{display:block;width:100%;max-height:300px;object-fit:cover;border-radius:16px;margin-bottom:14px}
+dialog{border:0;border-radius:18px;padding:22px;max-width:340px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+
+<script id="calcoli">
+/* ===== CALCOLI: nessun legame con la grafica, riusabili in un'app nativa ===== */
+const UNITA = {g:['peso',1],kg:['peso',1000],ml:['vol',1],cl:['vol',10],l:['vol',1000],pz:['pz',1],cucchiai:['cucchiai',1],cucchiaini:['cucchiaini',1]};
+
+/* Legge i numeri all'italiana: "1,5" = 1.5 e "1.500" = 1500. Restituisce null se non valido. */
+function leggiNumero(t){
+  t = String(t ?? '').trim().replace(/\s/g,'');
+  if (!t) return null;
+  if (t.includes(',')) t = t.replace(/\./g,'').replace(',','.');
+  else if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(t)) t = t.replace(/\./g,'');
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(t)) return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+function scriviNumero(n, separa = true){
+  const dec = n >= 100 ? 0 : n >= 10 ? 1 : 2;
+  return n.toLocaleString('it-IT',{maximumFractionDigits:dec,useGrouping:separa ? 'always' : false});
+}
+/* Quantita' da mostrare: kg e litri tengono i grammi (3 decimali). */
+function scriviDose(q, u){
+  const n = u === 'kg' || u === 'l'
+    ? q.toLocaleString('it-IT',{maximumFractionDigits:3,useGrouping:'always'})
+    : (q > 0 && q < 0.01 ? 'meno di 0,01' : scriviNumero(q));
+  return n + ' ' + u;
+}
+function unitaCompatibili(u){ return Object.keys(UNITA).filter(x => UNITA[x][0] === UNITA[u][0]); }
+/* Moltiplicatori: 1 = dosi originali */
+function fattoreDaPercentuale(p){ return p > 0 ? p / 100 : null; }
+function fattoreDaPorzioni(volute, base){ return volute > 0 && base > 0 ? volute / base : null; }
+function fattoreDaIngrediente(ing, disponibile, unita){
+  if (!(ing.q > 0) || !(disponibile > 0) || UNITA[unita][0] !== UNITA[ing.u][0]) return null;
+  return disponibile * UNITA[unita][1] / (ing.q * UNITA[ing.u][1]);
+}
+function pesoTotale(ingredienti, k){
+  return ingredienti.reduce((s,i) => i.q > 0 && UNITA[i.u][0] === 'peso' ? s + i.q * UNITA[i.u][1] * k : s, 0);
+}
+/* Controlla e ripulisce una ricetta letta da un backup */
+function pulisciRicetta(r){
+  if (!r || typeof r !== 'object' || typeof r.nome !== 'string' || !r.nome.trim() || !Array.isArray(r.ingredienti)) return null;
+  const testo = x => typeof x === 'string' ? x : '';
+  return {
+    id: testo(r.id) || nuovoId(), nome: r.nome.trim(), categoria: testo(r.categoria).trim(),
+    porzioni: r.porzioni > 0 ? Number(r.porzioni) : null, procedimento: testo(r.procedimento),
+    ingredienti: r.ingredienti.filter(i => i && typeof i.n === 'string' && i.n.trim())
+      .map(i => ({n:i.n.trim(), q:i.q > 0 ? Number(i.q) : null, u:Object.hasOwn(UNITA,i.u) ? i.u : 'g'}))
+  };
+}
+function nuovoId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+</script>
+
+<script>
+/* ===== DATI: salvati solo su questo dispositivo ===== */
+const CHIAVE = 'ricettario.';
+function leggi(k, def){ try { return JSON.parse(localStorage.getItem(CHIAVE + k)) ?? def; } catch { return def; } }
+function scrivi(k, v){ try { localStorage.setItem(CHIAVE + k, JSON.stringify(v)); return true; } catch { return false; } }
+
+const ESEMPIO = {id:'esempio',nome:'Focaccia (esempio)',categoria:'Impasti',porzioni:8,
+  ingredienti:[{n:'Farina 0',q:1000,u:'g'},{n:'Acqua',q:700,u:'g'},{n:'Olio extravergine',q:50,u:'g'},{n:'Sale',q:24,u:'g'},{n:'Lievito di birra fresco',q:8,u:'g'},{n:'Origano',q:null,u:'g'}],
+  procedimento:'Ricetta di prova per vedere come funziona il ricalcolo. Modificala con la tua o eliminala.'};
+let ricette = [];
+/* Archivio capiente (IndexedDB) per ricette e foto. Le foto sono testo "data:image/jpeg;base64,..." */
+let db = null;
+const fotoProvvisorie = new Map();      /* usate solo se l'archivio non e' disponibile */
+function apriArchivio(){
+  return new Promise((ok, ko) => {
+    const q = indexedDB.open('ricettario', 1);
+    q.onupgradeneeded = () => { q.result.createObjectStore('dati'); q.result.createObjectStore('foto'); };
+    q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error);
+  });
+}
+function leggiArchivio(deposito, chiave){
+  if (!db) return Promise.resolve(deposito === 'foto' ? fotoProvvisorie.get(chiave) : undefined);
+  return new Promise(ok => {
+    try { const q = db.transaction(deposito).objectStore(deposito).get(chiave); q.onsuccess = () => ok(q.result); q.onerror = () => ok(undefined); }
+    catch { ok(undefined); }
+  });
+}
+/* foto: {chiave: testo oppure null per cancellare}. Ricette e foto si salvano insieme o per niente. */
+function scriviArchivio(elenco, foto = {}){
+  if (!db) {
+    for (const [k,v] of Object.entries(foto)) v ? fotoProvvisorie.set(k,v) : fotoProvvisorie.delete(k);
+    return Promise.resolve(!elenco || scrivi('ricette', elenco));
+  }
+  return new Promise(ok => {
+    try {
+      const t = db.transaction(['dati','foto'],'readwrite');
+      if (elenco) t.objectStore('dati').put(elenco,'ricette');
+      for (const [k,v] of Object.entries(foto)) v ? t.objectStore('foto').put(v,k) : t.objectStore('foto').delete(k);
+      t.oncomplete = () => ok(true); t.onerror = t.onabort = () => ok(false);
+    } catch { ok(false); }
+  });
+}
+const fotoValida = f => typeof f === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(f);
+async function riduciFoto(file){
+  const url = URL.createObjectURL(file);
+  try {
+    const i = new Image(); i.src = url; await i.decode();
+    const k = Math.min(1, 1280 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(i,0,0,c.width,c.height);
+    const f = c.toDataURL('image/jpeg', .8);
+    if (!fotoValida(f)) throw 0;
+    return f;
+  } finally { URL.revokeObjectURL(url); }
+}
+let bozze = leggi('bozze', {});
+let dosi = leggi('dosi', {});           /* ultimo ricalcolo di ogni ricetta */
+let stato = leggi('stato', {v:'lista'});
+let cerca = '', categoria = '';
+
+async function salvaRicette(nuove, foto){
+  const ok = await scriviArchivio(nuove, foto);
+  if (ok) ricette = nuove;
+  else toast('Attenzione: non riesco a salvare su questo dispositivo. Esporta le ricette.');
+  return ok;
+}
+
+/* ===== GRAFICA ===== */
+const $ = id => document.getElementById(id);
+function h(tag, props, ...figli){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(props || {})) {
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'class') e.className = v;
+    else if (k in e && k !== 'list') e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  e.append(...figli.flat().filter(f => f != null && f !== false));
+  return e;
+}
+let tt;
+function toast(t){ const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => e.hidden = true, 3800); }
+function chiedi(testo, conferma){
+  return new Promise(ok => {
+    const d = $('dlg'); let si = false;
+    d.replaceChildren(h('p',{},testo), h('div',{class:'riga'},
+      h('button',{style:'flex:1',onclick:() => d.close()},'Annulla'),
+      h('button',{class:'rosso',style:'flex:1',onclick:() => { si = true; d.close(); }},conferma)));
+    d.onclose = () => ok(si);
+    d.showModal();
+  });
+}
+function vai(v, id){
+  stato = {v, id}; scrivi('stato', stato);
+  try { history.pushState(stato, ''); } catch {}
+  disegna(); scrollTo(0,0);
+}
+addEventListener('popstate', e => { stato = e.state || {v:'lista'}; scrivi('stato', stato); disegna(); });
+
+function disegna(){
+  const r = ricette.find(x => x.id === stato.id);
+  if (stato.v === 'ricetta' && r) paginaRicetta(r);
+  else if (stato.v === 'modifica' && (r || stato.id === 'nuova')) paginaModifica(r);
+  else if (stato.v === 'backup') paginaBackup();
+  else paginaLista();
+}
+
+function paginaLista(){
+  const box = h('div',{});
+  const cat = [...new Set(ricette.map(r => r.categoria).filter(Boolean))].sort((a,b) => a.localeCompare(b,'it'));
+  if (!cat.includes(categoria)) categoria = '';
+  const semplice = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const filtri = h('div',{class:'filtri'});
+  function aggiorna(){
+    filtri.replaceChildren(...['',...cat].map(c => h('button',{'aria-pressed':String(c === categoria),onclick:() => { categoria = c; aggiorna(); }}, c || 'Tutte')));
+    const t = semplice(cerca.trim());
+    const v = ricette.filter(r => (!categoria || r.categoria === categoria) && (!t || semplice(r.nome + ' ' + r.ingredienti.map(i => i.n).join(' ')).includes(t)))
+      .sort((a,b) => a.nome.localeCompare(b.nome,'it'));
+    box.replaceChildren(v.length
+      ? h('div',{class:'lista'}, v.map(r => h('button',{class:'voce',onclick:() => vai('ricetta', r.id)},
+          h('span',{},h('b',{},r.nome),h('span',{class:'soft'},[r.categoria, r.ingredienti.length + (r.ingredienti.length === 1 ? ' ingrediente' : ' ingredienti')].filter(Boolean).join(', '))),
+          h('span',{class:'soft','aria-hidden':'true'},'›'))))
+      : h('div',{class:'vuoto soft'}, ricette.length ? 'Nessuna ricetta trovata.' : 'Aggiungi la tua prima ricetta con il pulsante Nuova.'));
+  }
+  $('app').replaceChildren(
+    h('div',{class:'barra'}, h('button',{class:'nudo',onclick:() => vai('backup')},'Backup'), h('button',{class:'pieno',onclick:() => vai('modifica','nuova')},'Nuova')),
+    h('h1',{},'Ricettario'),
+    h('input',{type:'search',placeholder:'Cerca ricetta o ingrediente','aria-label':'Cerca ricetta o ingrediente',value:cerca,oninput:e => { cerca = e.target.value; aggiorna(); }}),
+    cat.length ? filtri : h('div',{style:'height:12px'}), box);
+  aggiorna();
+}
+
+function paginaRicetta(r){
+  const d = Object.assign({k:1,modo:'perc',ing:0}, dosi[r.id]);
+  if (!(d.k > 0)) d.k = 1;
+  if (!(r.ingredienti[d.ing]?.q > 0)) d.ing = Math.max(0, r.ingredienti.findIndex(i => i.q > 0));
+  const conDose = r.ingredienti.some(i => i.q > 0);
+  if (!conDose && d.modo === 'ing' || !r.porzioni && d.modo === 'porz') d.modo = 'perc';
+
+  const perc = h('div',{class:'perc'}), info = h('div',{class:'soft',style:'margin-top:6px'});
+  const azzera = h('button',{onclick:() => { d.k = 1; pannello(); numeri(); }},'Dosi originali');
+  const ctrl = h('div',{}), lista = h('div',{class:'lista'}), err = h('div',{class:'err',role:'alert',hidden:true});
+  const testa = h('section',{class:'dosi','aria-label':'Ricalcolo dosi'},
+    h('div',{class:'riga',style:'justify-content:space-between'},h('div',{},perc,info),azzera), ctrl, err);
+  const corpo = h('div',{}, testa, lista), spazioFoto = h('div',{});
+  leggiArchivio('foto', r.id).then(f => { if (f) spazioFoto.append(h('img',{class:'foto',src:f,alt:'Foto di ' + r.nome})); });
+
+  function applica(k){ err.hidden = k != null; if (k == null) { err.textContent = 'Scrivi una quantità maggiore di zero.'; return; } d.k = k; numeri(); }
+  function campo(valore, calcola, etichetta){
+    return h('input',{inputMode:'decimal',autocomplete:'off',value:valore,'aria-label':etichetta,onfocus:e => e.target.select(),
+      oninput:e => applica(calcola(leggiNumero(e.target.value)))});
+  }
+  function numeri(){
+    corpo.className = Math.abs(d.k - 1) > 1e-9 ? 'mod' : '';
+    azzera.hidden = !corpo.className;
+    perc.textContent = scriviNumero(d.k * 100) + '%';
+    const tot = pesoTotale(r.ingredienti, d.k);
+    info.textContent = [r.porzioni && scriviNumero(r.porzioni * d.k) + ' porzioni', tot && 'peso totale ' + (tot >= 1000 ? scriviDose(tot/1000,'kg') : scriviDose(tot,'g'))].filter(Boolean).join(', ') || 'delle dosi originali';
+    lista.replaceChildren(...r.ingredienti.map((i,n) => h('button',{class:'voce' + (d.modo === 'ing' && d.ing === n ? ' sel' : ''),disabled:!(i.q > 0),
+      onclick:() => { d.modo = 'ing'; d.ing = n; pannello(); numeri(); ctrl.querySelector('input').focus(); testa.scrollIntoView({block:'nearest'}); }},
+      h('b',{},i.n), h('span',{class:'q'}, i.q > 0 ? scriviDose(i.q * d.k, i.u) : 'q.b.', i.q > 0 && corpo.className ? h('small',{},'base ' + scriviDose(i.q, i.u)) : null))));
+    dosi[r.id] = d; scrivi('dosi', dosi);
+  }
+  function pannello(){
+    err.hidden = true;
+    const modi = [['perc','Percentuale'],['ing','Ingrediente'],['porz','Porzioni']].filter(m => m[0] === 'perc' || (m[0] === 'ing' ? conDose : r.porzioni));
+    const seg = h('div',{class:'seg',style:'grid-template-columns:repeat(' + modi.length + ',minmax(0,1fr))'}, modi.map(([m,t]) => h('button',{'aria-pressed':String(d.modo === m),onclick:() => { d.modo = m; pannello(); numeri(); }},t)));
+    let c;
+    if (d.modo === 'perc') c = [h('div',{class:'riga'}, campo(scriviNumero(d.k*100,false), p => fattoreDaPercentuale(p), 'Percentuale delle dosi'), h('span',{},'%')),
+      h('div',{class:'griglia'}, [50,75,150,200].map(p => h('button',{onclick:() => { d.k = p/100; pannello(); numeri(); }}, p + '%')))];
+    else if (d.modo === 'porz') c = [h('div',{class:'riga'}, campo(scriviNumero(r.porzioni*d.k,false), p => fattoreDaPorzioni(p, r.porzioni), 'Porzioni volute'), h('span',{},'porzioni'))];
+    else {
+      const i = r.ingredienti[d.ing];
+      const u = h('select',{'aria-label':'Unità',style:'width:110px;flex:none',onchange:() => ricalcola()}, unitaCompatibili(i.u).map(x => h('option',{value:x,selected:x === i.u},x)));
+      const ricalcola = () => applica(fattoreDaIngrediente(i, leggiNumero(q.value), u.value));
+      const q = campo(scriviNumero(i.q*d.k,false), n => fattoreDaIngrediente(i, n, u.value), 'Quantità disponibile');
+      c = [h('label',{htmlFor:'scegli'},'Ho a disposizione'),
+        h('select',{id:'scegli',onchange:e => { d.ing = Number(e.target.value); pannello(); numeri(); }}, r.ingredienti.map((x,n) => x.q > 0 ? h('option',{value:n,selected:n === d.ing},x.n) : null)),
+        h('div',{class:'riga',style:'margin-top:8px'}, q, u)];
+    }
+    ctrl.replaceChildren(...(modi.length > 1 ? [seg] : [h('div',{style:'height:14px'})]), ...c);
+  }
+  $('app').replaceChildren(
+    h('div',{class:'barra'}, h('button',{class:'nudo',onclick:() => vai('lista')},'‹ Ricette'),
+      h('div',{class:'riga'}, 'wakeLock' in navigator ? bottoneSchermo() : null, h('button',{class:'nudo',onclick:() => vai('modifica', r.id)},'Modifica'))),
+    h('h1',{},r.nome), spazioFoto, corpo,
+    conDose ? h('p',{class:'soft',style:'margin-top:10px'},'Tocca un ingrediente e scrivi quanto ne hai: le altre dosi si adeguano.') : '',
+    r.procedimento ? h('section',{}, h('h2',{},'Procedimento'), h('div',{class:'proc'},r.procedimento)) : '');
+  pannello(); numeri();
+}
+
+/* Tiene lo schermo acceso mentre si cucina */
+let blocco = null, vuoleAcceso = false;
+async function accendi(){ try { blocco = await navigator.wakeLock.request('screen'); return true; } catch { return false; } }
+function bottoneSchermo(){
+  const b = h('button',{class:'nudo','aria-pressed':String(vuoleAcceso),onclick:async () => {
+    if (vuoleAcceso) { vuoleAcceso = false; blocco?.release().catch(() => {}); }
+    else { vuoleAcceso = await accendi(); if (!vuoleAcceso) toast('Questo dispositivo non permette di tenere acceso lo schermo.'); }
+    b.textContent = vuoleAcceso ? 'Schermo fisso: sì' : 'Schermo fisso'; b.setAttribute('aria-pressed', String(vuoleAcceso));
+  }}, vuoleAcceso ? 'Schermo fisso: sì' : 'Schermo fisso');
+  return b;
+}
+document.addEventListener('visibilitychange', () => { if (vuoleAcceso && !document.hidden) accendi(); });
+
+function paginaModifica(r){
+  const id = stato.id;
+  const b = bozze[id] || (r ? {nome:r.nome,categoria:r.categoria,porzioni:r.porzioni ? numeroEsatto(r.porzioni) : '',procedimento:r.procedimento,
+      ingredienti:r.ingredienti.map(i => ({n:i.n,q:i.q > 0 ? numeroEsatto(i.q) : '',u:i.u}))}
+    : {nome:'',categoria:'',porzioni:'',procedimento:'',ingredienti:[{n:'',q:'',u:'g'},{n:'',q:'',u:'g'},{n:'',q:'',u:'g'}]});
+  const ricorda = () => { bozze[id] = b; scrivi('bozze', bozze); };
+  const scarta = () => { if (b.foto) scriviArchivio(null, {['bozza:' + id]:null}); delete bozze[id]; scrivi('bozze', bozze); };
+  /* b.foto: undefined = invariata, 'nuova' = scelta ora, '' = tolta */
+  const boxFoto = h('div',{});
+  const scegliFoto = h('input',{type:'file',accept:'image/*',hidden:true,onchange:async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    let t; try { t = await riduciFoto(f); } catch { return toast('Non riesco a leggere questa immagine.'); }
+    if (!await scriviArchivio(null, {['bozza:' + id]:t})) return toast('Foto non salvata: memoria piena o bloccata.');
+    b.foto = 'nuova'; ricorda(); mostraFoto();
+  }});
+  async function mostraFoto(){
+    const f = b.foto === '' ? null : await leggiArchivio('foto', b.foto ? 'bozza:' + id : id);
+    boxFoto.replaceChildren(...[f && h('img',{class:'foto',src:f,alt:'Foto della ricetta'}), h('div',{class:'riga'},
+      h('button',{style:'flex:1',onclick:() => scegliFoto.click()}, f ? 'Cambia foto' : 'Aggiungi foto'),
+      f && h('button',{class:'rosso',onclick:() => { b.foto = ''; ricorda(); mostraFoto(); }},'Togli'))].filter(Boolean));
+  }
+  const lega = (o,k,p) => ({value:o[k],oninput:e => { o[k] = e.target.value; ricorda(); },...p});
+  const righe = h('div',{}), err = h('div',{class:'err',role:'alert'});
+  function ingredienti(){
+    righe.replaceChildren(...b.ingredienti.map((i,n) => h('div',{class:'ing'},
+      h('input',lega(i,'n',{placeholder:'Ingrediente','aria-label':'Ingrediente ' + (n+1)})),
+      h('button',{class:'rosso',style:'padding:0','aria-label':'Togli ' + (i.n || 'ingrediente ' + (n+1)),onclick:() => { b.ingredienti.splice(n,1); ricorda(); ingredienti(); }},'✕'),
+      h('div',{class:'due'}, h('input',lega(i,'q',{inputMode:'decimal',placeholder:'Vuoto = q.b.','aria-label':'Quantità ' + (n+1)})),
+        h('select',{'aria-label':'Unità ' + (n+1),onchange:e => { i.u = e.target.value; ricorda(); }}, Object.keys(UNITA).map(u => h('option',{value:u,selected:u === i.u},u)))))));
+  }
+  async function salva(){
+    const ko = t => { err.textContent = t; err.scrollIntoView({block:'center'}); };
+    if (!b.nome.trim()) return ko('Scrivi il nome della ricetta.');
+    const ing = [];
+    for (const i of b.ingredienti) {
+      if (!i.n.trim()) { if (i.q.trim()) return ko('C\'è una quantità senza il nome dell\'ingrediente.'); continue; }
+      const q = leggiNumero(i.q);
+      if (i.q.trim() && !(q > 0)) return ko('Controlla la quantità di ' + i.n.trim() + '.');
+      ing.push({n:i.n, q, u:i.u});
+    }
+    if (!ing.length) return ko('Aggiungi almeno un ingrediente.');
+    const p = leggiNumero(b.porzioni);
+    if (b.porzioni.trim() && !(p > 0)) return ko('Controlla il numero di porzioni.');
+    const nuova = pulisciRicetta({id:r ? r.id : nuovoId(),nome:b.nome,categoria:b.categoria,porzioni:p,procedimento:b.procedimento.trim(),ingredienti:ing});
+    const foto = {};
+    if (b.foto === '') foto[nuova.id] = null;
+    else if (b.foto) { const f = await leggiArchivio('foto','bozza:' + id); if (f) foto[nuova.id] = f; }
+    if (!await salvaRicette(r ? ricette.map(x => x.id === r.id ? nuova : x) : [...ricette, nuova], foto)) { err.textContent = 'Ricetta non salvata in modo permanente: memoria piena o bloccata.'; return; }
+    scarta(); delete dosi[nuova.id]; scrivi('dosi', dosi);
+    toast('Ricetta salvata'); vai('ricetta', nuova.id);
+  }
+  $('app').replaceChildren(
+    h('div',{class:'barra'}, h('button',{class:'nudo',onclick:async () => {
+        if (bozze[id] && !await chiedi('Vuoi abbandonare le modifiche?','Abbandona')) return;
+        scarta(); r ? vai('ricetta', r.id) : vai('lista'); }},'Annulla'),
+      h('button',{class:'pieno',onclick:async e => { const t = e.currentTarget; t.disabled = true; await salva(); t.disabled = false; }},'Salva')),
+    h('h1',{}, r ? 'Modifica ricetta' : 'Nuova ricetta'), err,
+    h('label',{htmlFor:'nome'},'Nome'), h('input',lega(b,'nome',{id:'nome'})),
+    h('label',{htmlFor:'cat'},'Categoria'), h('input',lega(b,'categoria',{id:'cat',list:'categorie',placeholder:'Primi, Impasti, Salse…'})),
+    h('datalist',{id:'categorie'}, [...new Set(ricette.map(x => x.categoria).filter(Boolean))].map(c => h('option',{value:c}))),
+    h('label',{htmlFor:'porz'},'Porzioni (facoltativo)'), h('input',lega(b,'porzioni',{id:'porz',inputMode:'decimal'})),
+    h('h2',{},'Foto (facoltativa)'), boxFoto, scegliFoto,
+    h('h2',{},'Ingredienti'), righe,
+    h('button',{style:'width:100%',onclick:() => { b.ingredienti.push({n:'',q:'',u:'g'}); ricorda(); ingredienti(); righe.lastChild.querySelector('input').focus(); }},'Aggiungi ingrediente'),
+    h('h2',{},'Procedimento'), h('textarea',lega(b,'procedimento',{'aria-label':'Procedimento'})),
+    r ? h('button',{class:'rosso',style:'width:100%;margin-top:24px',onclick:async () => {
+      if (!await chiedi('Eliminare "' + r.nome + '"? Non si può annullare.','Elimina')) return;
+      if (!await salvaRicette(ricette.filter(x => x.id !== r.id), {[r.id]:null})) return; scarta(); delete dosi[r.id]; scrivi('dosi', dosi); vai('lista'); }},'Elimina ricetta') : '');
+  ingredienti(); mostraFoto();
+}
+function numeroEsatto(n){ return n.toLocaleString('it-IT',{maximumFractionDigits:6,useGrouping:false}); }
+
+/* ===== BACKUP ===== */
+async function esporta(conFoto){
+  const elenco = [];
+  for (const r of ricette) { const foto = conFoto ? await leggiArchivio('foto', r.id) : null; elenco.push(foto ? {...r, foto} : r); }
+  const g = new Date(), due = n => String(n).padStart(2,'0');
+  const nome = `ricettario-${g.getFullYear()}-${due(g.getMonth()+1)}-${due(g.getDate())}.json`;
+  const f = new File([JSON.stringify({app:'ricettario',versione:1,ricette:elenco},null,2)], nome, {type:'application/json'});
+  if (navigator.canShare?.({files:[f]})) {
+    try { await navigator.share({files:[f]}); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(f), a = h('a',{href:url,download:nome});
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+async function importa(file){
+  let nuove; const foto = {};
+  try {
+    const d = JSON.parse(await file.text());
+    nuove = (Array.isArray(d) ? d : d.ricette).map(x => { const r = pulisciRicetta(x); if (r && fotoValida(x.foto)) foto[r.id] = x.foto; return r; }).filter(Boolean);
+  } catch { nuove = []; }
+  if (!nuove.length) return toast('Questo file non contiene ricette valide.');
+  const m = new Map(ricette.map(r => [r.id, r])), uguali = nuove.filter(r => m.has(r.id)).length;
+  if (uguali && !await chiedi(`${uguali} ricette sono già presenti e verranno sostituite con la versione del backup.`,'Importa')) return;
+  nuove.forEach(r => m.set(r.id, r));
+  if (!await salvaRicette([...m.values()], foto)) return;
+  nuove.forEach(r => { delete dosi[r.id]; delete bozze[r.id]; });
+  scrivi('dosi', dosi); scrivi('bozze', bozze);
+  toast('Ricette importate: ' + nuove.length);
+  vai('lista');
+}
+function paginaBackup(){
+  const f = h('input',{type:'file',accept:'.json,application/json',hidden:true,onchange:e => { if (e.target.files[0]) importa(e.target.files[0]); e.target.value = ''; }});
+  $('app').replaceChildren(
+    h('div',{class:'barra'}, h('button',{class:'nudo',onclick:() => vai('lista')},'‹ Ricette')),
+    h('h1',{},'Backup'),
+    h('p',{},'Le ricette stanno solo su questo dispositivo. Esportale ogni tanto e conserva il file, per esempio su iCloud Drive.'),
+    h('div',{class:'riga wrap',style:'margin-top:18px'}, h('button',{class:'pieno',onclick:() => esporta(true)},'Esporta tutto'), h('button',{onclick:() => esporta(false)},'Esporta senza foto'), h('button',{onclick:() => f.click()},'Importa da file')), f,
+    h('p',{class:'soft',style:'margin-top:18px'},'Ricette salvate: ' + ricette.length + '. L\'importazione aggiunge le ricette del file e non cancella le altre. Se il file è senza foto, quelle che hai già restano.'));
+}
+
+try { history.replaceState(stato, ''); } catch {}
+(async () => {
+  try { db = await apriArchivio(); } catch {}
+  const vecchie = leggi('ricette', null);
+  let elenco = db ? await leggiArchivio('dati','ricette') : vecchie;
+  if (!Array.isArray(elenco)) {
+    elenco = Array.isArray(vecchie) ? vecchie : [ESEMPIO];
+    if (await scriviArchivio(elenco.map(pulisciRicetta).filter(Boolean)) && db) try { localStorage.removeItem(CHIAVE + 'ricette'); } catch {}
+  }
+  ricette = elenco.map(pulisciRicetta).filter(Boolean);
+  disegna();
+})();
+navigator.storage?.persist?.().catch(() => {});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
